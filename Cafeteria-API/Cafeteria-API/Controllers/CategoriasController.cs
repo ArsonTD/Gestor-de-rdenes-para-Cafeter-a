@@ -1,6 +1,6 @@
-using Cafeteria.Domain.Entities;
-using Cafeteria.Infrastructure.Interfaces;
-using Cafeteria.Infrastructure.Models;
+using Cafeteria.Application.Contract;
+using Cafeteria.Application.Core;
+using Cafeteria.Application.Dtos.Categoria;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cafeteria_API.Controllers
@@ -9,84 +9,42 @@ namespace Cafeteria_API.Controllers
     [Route("api/[controller]")]
     public class CategoriasController : ControllerBase
     {
-        private readonly ICategoriaRepository _categoriaRepository;
+        private readonly ICategoriaService _categoriaService;
 
-        public CategoriasController(ICategoriaRepository categoriaRepository)
+        public CategoriasController(ICategoriaService categoriaService)
         {
-            _categoriaRepository = categoriaRepository;
+            _categoriaService = categoriaService;
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<CategoriaModel>>> GetCategorias()
-        {
-            var categorias = await _categoriaRepository.GetAllAsync();
-
-            var resultado = categorias.Select(c => new CategoriaModel
-            {
-                Id = c.Id,
-                Nombre = c.Nombre
-            });
-
-            return Ok(resultado);
-        }
+        public async Task<IActionResult> GetCategorias()
+            => ToResponse(await _categoriaService.GetAll());
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<CategoriaModel>> GetCategoria(int id)
-        {
-            var categoria = await _categoriaRepository.GetByIdAsync(id);
-
-            if (categoria is null)
-                return NotFound();
-
-            return Ok(new CategoriaModel
-            {
-                Id = categoria.Id,
-                Nombre = categoria.Nombre
-            });
-        }
+        public async Task<IActionResult> GetCategoria(int id)
+            => ToResponse(await _categoriaService.GetById(id));
 
         [HttpPost]
-        public async Task<ActionResult<CategoriaModel>> CrearCategoria(CrearCategoriaModel dto)
-        {
-            var categoria = new Categoria
-            {
-                Nombre = dto.Nombre
-            };
-
-            await _categoriaRepository.AddAsync(categoria);
-
-            var resultado = new CategoriaModel
-            {
-                Id = categoria.Id,
-                Nombre = categoria.Nombre
-            };
-
-            return CreatedAtAction(nameof(GetCategoria), new { id = categoria.Id }, resultado);
-        }
+        public async Task<IActionResult> CrearCategoria(CategoriaSaveDto dto)
+            => ToResponse(await _categoriaService.Save(dto));
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> ActualizarCategoria(int id, CrearCategoriaModel dto)
-        {
-            var categoria = await _categoriaRepository.GetByIdAsync(id);
-
-            if (categoria is null)
-                return NotFound();
-
-            categoria.Nombre = dto.Nombre;
-            await _categoriaRepository.UpdateAsync(categoria);
-
-            return NoContent();
-        }
+        public async Task<IActionResult> ActualizarCategoria(int id, CategoriaUpdateDto dto)
+            => ToResponse(await _categoriaService.Update(id, dto));
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> EliminarCategoria(int id)
+            => ToResponse(await _categoriaService.Remove(id));
+
+        // Traduce el resultado del servicio al código HTTP correspondiente.
+        private IActionResult ToResponse(ServiceResult result)
         {
-            if (!await _categoriaRepository.ExistsAsync(id))
-                return NotFound();
+            if (result.Success)
+                return Ok(result.Data ?? result.Message);
 
-            await _categoriaRepository.DeleteAsync(id);
-
-            return NoContent();
+            return result.IsNotFound
+                ? NotFound(result.Message)
+                : BadRequest(result.Message);
         }
     }
 }
