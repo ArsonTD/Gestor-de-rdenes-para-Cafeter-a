@@ -1,8 +1,7 @@
-using Cafeteria_API.Data;
-using Cafeteria_API.DTOs;
-using Cafeteria_API.Models;
+using Cafeteria.Domain.Entities;
+using Cafeteria.Infrastructure.Interfaces;
+using Cafeteria.Infrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cafeteria_API.Controllers
 {
@@ -10,57 +9,53 @@ namespace Cafeteria_API.Controllers
     [Route("api/[controller]")]
     public class CategoriasController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly ICategoriaRepository _categoriaRepository;
 
-        public CategoriasController(AppDbContext context)
+        public CategoriasController(ICategoriaRepository categoriaRepository)
         {
-            _context = context;
+            _categoriaRepository = categoriaRepository;
         }
 
-      
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<CategoriaDTO>>> GetCategorias()
+        public async Task<ActionResult<IEnumerable<CategoriaModel>>> GetCategorias()
         {
-            var categorias = await _context.Categorias
-                .Select(c => new CategoriaDTO
-                {
-                    Id = c.Id,
-                    Nombre = c.Nombre
-                })
-                .ToListAsync();
+            var categorias = await _categoriaRepository.GetAllAsync();
 
-            return Ok(categorias);
+            var resultado = categorias.Select(c => new CategoriaModel
+            {
+                Id = c.Id,
+                Nombre = c.Nombre
+            });
+
+            return Ok(resultado);
         }
 
-       
         [HttpGet("{id}")]
-        public async Task<ActionResult<CategoriaDTO>> GetCategoria(int id)
+        public async Task<ActionResult<CategoriaModel>> GetCategoria(int id)
         {
-            var categoria = await _context.Categorias.FindAsync(id);
+            var categoria = await _categoriaRepository.GetByIdAsync(id);
 
-            if (categoria == null)
+            if (categoria is null)
                 return NotFound();
 
-            return Ok(new CategoriaDTO
+            return Ok(new CategoriaModel
             {
                 Id = categoria.Id,
                 Nombre = categoria.Nombre
             });
         }
 
-        
         [HttpPost]
-        public async Task<ActionResult<CategoriaDTO>> CrearCategoria(CrearCategoriaDTO dto)
+        public async Task<ActionResult<CategoriaModel>> CrearCategoria(CrearCategoriaModel dto)
         {
             var categoria = new Categoria
             {
                 Nombre = dto.Nombre
             };
 
-            _context.Categorias.Add(categoria);
-            await _context.SaveChangesAsync();
+            await _categoriaRepository.AddAsync(categoria);
 
-            var resultado = new CategoriaDTO
+            var resultado = new CategoriaModel
             {
                 Id = categoria.Id,
                 Nombre = categoria.Nombre
@@ -69,32 +64,27 @@ namespace Cafeteria_API.Controllers
             return CreatedAtAction(nameof(GetCategoria), new { id = categoria.Id }, resultado);
         }
 
-        
         [HttpPut("{id}")]
-        public async Task<IActionResult> ActualizarCategoria(int id, CrearCategoriaDTO dto)
+        public async Task<IActionResult> ActualizarCategoria(int id, CrearCategoriaModel dto)
         {
-            var categoria = await _context.Categorias.FindAsync(id);
+            var categoria = await _categoriaRepository.GetByIdAsync(id);
 
-            if (categoria == null)
+            if (categoria is null)
                 return NotFound();
 
             categoria.Nombre = dto.Nombre;
-            await _context.SaveChangesAsync();
+            await _categoriaRepository.UpdateAsync(categoria);
 
             return NoContent();
         }
 
-       
         [HttpDelete("{id}")]
         public async Task<IActionResult> EliminarCategoria(int id)
         {
-            var categoria = await _context.Categorias.FindAsync(id);
-
-            if (categoria == null)
+            if (!await _categoriaRepository.ExistsAsync(id))
                 return NotFound();
 
-            _context.Categorias.Remove(categoria);
-            await _context.SaveChangesAsync();
+            await _categoriaRepository.DeleteAsync(id);
 
             return NoContent();
         }
