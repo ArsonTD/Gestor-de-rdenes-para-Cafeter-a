@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Cafeteria_API.DTOs
+namespace Cafeteria.Infrastructure.Models
 {
-    // DTO de respuesta (lo que devuelve la API)
-    public class ProductoDTO
+    /// <summary>
+    /// DTO de respuesta para un producto (incluye el nombre de su categoría).
+    /// </summary>
+    public class ProductoModel
     {
         public int Id { get; set; }
         public string Nombre { get; set; } = string.Empty;
@@ -12,8 +14,10 @@ namespace Cafeteria_API.DTOs
         public string CategoriaNombre { get; set; } = string.Empty;
     }
 
-    // DTO para crear / actualizar un producto
-    public class CrearProductoDTO
+    /// <summary>
+    /// DTO de entrada para crear o actualizar un producto.
+    /// </summary>
+    public class CrearProductoModel
     {
         [Required]
         [MaxLength(100)]

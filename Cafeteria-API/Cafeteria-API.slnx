@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="Cafeteria-API/Cafeteria-API.csproj" />
+  <Project Path="Cafeteria.Domain/Cafeteria.Domain.csproj" />
+  <Project Path="Cafeteria.Infrastructure/Cafeteria.Infrastructure.csproj" />
 </Solution>
