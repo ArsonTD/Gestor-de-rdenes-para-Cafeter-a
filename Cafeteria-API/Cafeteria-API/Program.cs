@@ -1,3 +1,4 @@
+using Cafeteria.Application;
 using Cafeteria.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'DefaultConnection'.");
 builder.Services.AddInfrastructure(connectionString);
+
+// Registrar la capa de Aplicación (servicios de negocio).
+builder.Services.AddApplication();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

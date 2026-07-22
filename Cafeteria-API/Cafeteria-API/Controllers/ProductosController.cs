@@ -1,6 +1,6 @@
-using Cafeteria.Domain.Entities;
-using Cafeteria.Infrastructure.Interfaces;
-using Cafeteria.Infrastructure.Models;
+using Cafeteria.Application.Contract;
+using Cafeteria.Application.Core;
+using Cafeteria.Application.Dtos.Producto;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cafeteria_API.Controllers
@@ -9,109 +9,42 @@ namespace Cafeteria_API.Controllers
     [Route("api/[controller]")]
     public class ProductosController : ControllerBase
     {
-        private readonly IProductoRepository _productoRepository;
-        private readonly ICategoriaRepository _categoriaRepository;
+        private readonly IProductoService _productoService;
 
-        public ProductosController(
-            IProductoRepository productoRepository,
-            ICategoriaRepository categoriaRepository)
+        public ProductosController(IProductoService productoService)
         {
-            _productoRepository = productoRepository;
-            _categoriaRepository = categoriaRepository;
+            _productoService = productoService;
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ProductoModel>>> GetProductos()
-        {
-            var productos = await _productoRepository.GetAllWithCategoriaAsync();
-
-            var resultado = productos.Select(p => new ProductoModel
-            {
-                Id = p.Id,
-                Nombre = p.Nombre,
-                Precio = p.Precio,
-                CategoriaId = p.CategoriaId,
-                CategoriaNombre = p.Categoria != null ? p.Categoria.Nombre : string.Empty
-            });
-
-            return Ok(resultado);
-        }
+        public async Task<IActionResult> GetProductos()
+            => ToResponse(await _productoService.GetAll());
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<ProductoModel>> GetProducto(int id)
-        {
-            var producto = await _productoRepository.GetByIdWithCategoriaAsync(id);
-
-            if (producto is null)
-                return NotFound();
-
-            return Ok(new ProductoModel
-            {
-                Id = producto.Id,
-                Nombre = producto.Nombre,
-                Precio = producto.Precio,
-                CategoriaId = producto.CategoriaId,
-                CategoriaNombre = producto.Categoria != null ? producto.Categoria.Nombre : string.Empty
-            });
-        }
+        public async Task<IActionResult> GetProducto(int id)
+            => ToResponse(await _productoService.GetById(id));
 
         [HttpPost]
-        public async Task<ActionResult<ProductoModel>> CrearProducto(CrearProductoModel dto)
-        {
-            var categoria = await _categoriaRepository.GetByIdAsync(dto.CategoriaId);
-            if (categoria is null)
-                return BadRequest($"No existe una categoría con Id {dto.CategoriaId}.");
-
-            var producto = new Producto
-            {
-                Nombre = dto.Nombre,
-                Precio = dto.Precio,
-                CategoriaId = dto.CategoriaId
-            };
-
-            await _productoRepository.AddAsync(producto);
-
-            var resultado = new ProductoModel
-            {
-                Id = producto.Id,
-                Nombre = producto.Nombre,
-                Precio = producto.Precio,
-                CategoriaId = producto.CategoriaId,
-                CategoriaNombre = categoria.Nombre
-            };
-
-            return CreatedAtAction(nameof(GetProducto), new { id = producto.Id }, resultado);
-        }
+        public async Task<IActionResult> CrearProducto(ProductoSaveDto dto)
+            => ToResponse(await _productoService.Save(dto));
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> ActualizarProducto(int id, CrearProductoModel dto)
-        {
-            var producto = await _productoRepository.GetByIdAsync(id);
-
-            if (producto is null)
-                return NotFound();
-
-            if (!await _categoriaRepository.ExistsAsync(dto.CategoriaId))
-                return BadRequest($"No existe una categoría con Id {dto.CategoriaId}.");
-
-            producto.Nombre = dto.Nombre;
-            producto.Precio = dto.Precio;
-            producto.CategoriaId = dto.CategoriaId;
-
-            await _productoRepository.UpdateAsync(producto);
-
-            return NoContent();
-        }
+        public async Task<IActionResult> ActualizarProducto(int id, ProductoUpdateDto dto)
+            => ToResponse(await _productoService.Update(id, dto));
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> EliminarProducto(int id)
+            => ToResponse(await _productoService.Remove(id));
+
+        // Traduce el resultado del servicio al código HTTP correspondiente.
+        private IActionResult ToResponse(ServiceResult result)
         {
-            if (!await _productoRepository.ExistsAsync(id))
-                return NotFound();
+            if (result.Success)
+                return Ok(result.Data ?? result.Message);
 
-            await _productoRepository.DeleteAsync(id);
-
-            return NoContent();
+            return result.IsNotFound
+                ? NotFound(result.Message)
+                : BadRequest(result.Message);
         }
     }
 }
